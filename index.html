@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="旅遊記帳">
+<title>旅遊花費記帳</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffffff;--bg2:#f5f5f4;--bg3:#eeece9;
+  --text:#1a1a18;--text2:#6b6b67;--text3:#9d9d98;
+  --border:rgba(0,0,0,0.1);--border2:rgba(0,0,0,0.18);
+  --radius:12px;--radius-sm:8px;
+  --danger:#c0392b;--danger-bg:#fdf0ef;--danger-border:rgba(192,57,43,0.25);
+  --accent:#1d6fa4;--accent-bg:#eef5fb;--accent-border:rgba(29,111,164,0.2);
+  --success:#16a34a;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#1c1c1a;--bg2:#2a2a27;--bg3:#333330;
+  --text:#f0ede8;--text2:#9d9d98;--text3:#6b6b67;
+  --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.18);
+  --danger:#e05a4a;--danger-bg:#2a1a18;--danger-border:rgba(224,90,74,0.3);
+  --accent:#4a9fd4;--accent-bg:#1a2a35;--accent-border:rgba(74,159,212,0.3);
+  --success:#22c55e;
+}}
+html{height:-webkit-fill-available}
+html,body{margin:0;padding:0;background:var(--bg3)}
+body{font-family:-apple-system,'Helvetica Neue',sans-serif;color:var(--text);-webkit-font-smoothing:antialiased}
+.app{max-width:430px;margin:0 auto;background:var(--bg3);padding-bottom:160px}
+.topbar{background:var(--bg);padding:52px 18px 12px;border-bottom:0.5px solid var(--border);position:sticky;top:0;z-index:50}
+.topbar-row{display:flex;align-items:center;justify-content:space-between}
+.topbar h1{font-size:20px;font-weight:600;letter-spacing:-0.3px;color:var(--text)}
+.topbar-sub{font-size:12px;color:var(--text3);margin-top:3px}
+.sync-pill{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2);background:var(--bg2);border-radius:20px;padding:4px 9px}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:#22c55e;flex-shrink:0}
+.sync-dot.syncing{background:#f59e0b}.sync-dot.error{background:#ef4444}
+.page{display:none;padding:14px}
+.page.active{display:block}
+.card{background:var(--bg);border-radius:var(--radius);border:0.5px solid var(--border);padding:15px 16px;margin-bottom:10px}
+.card-danger{border-color:var(--danger-border);background:var(--danger-bg)}
+.card-accent{border-color:var(--accent-border);background:var(--accent-bg)}
+.card-title{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.09em;margin-bottom:13px}
+.card-title-danger{color:var(--danger)}
+.card-title-accent{color:var(--accent)}
+.form-row{margin-bottom:11px}
+.form-row:last-child{margin-bottom:0}
+label.lbl{font-size:13px;color:var(--text2);margin-bottom:5px;display:block}
+input[type=text],input[type=number],input[type=date],select,textarea{
+  width:100%;padding:10px 12px;font-size:16px;
+  border:0.5px solid var(--border2);border-radius:var(--radius-sm);
+  background:var(--bg2);color:var(--text);
+  font-family:inherit;appearance:none;-webkit-appearance:none;
+  outline:none;transition:border-color 0.15s,background 0.15s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--text);background:var(--bg)}
+textarea{resize:none;line-height:1.5}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seg{display:flex;border:0.5px solid var(--border2);border-radius:var(--radius-sm);overflow:hidden}
+.seg-btn{flex:1;padding:10px 4px;font-size:13px;font-weight:500;text-align:center;cursor:pointer;background:var(--bg2);color:var(--text2);border:none;border-right:0.5px solid var(--border2);font-family:inherit;transition:all 0.15s}
+.seg-btn:last-child{border-right:none}
+.seg-btn.on{background:var(--text);color:var(--bg)}
+.stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:var(--bg2);border-radius:var(--radius-sm);padding:12px 13px}
+.stat-lbl{font-size:11px;color:var(--text3);margin-bottom:3px}
+.stat-val{font-size:24px;font-weight:600;letter-spacing:-0.5px;color:var(--text)}
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.5px solid var(--border);font-size:14px}
+.info-row:last-child{border-bottom:none}
+.info-row .k{color:var(--text2)}
+.info-row .v{font-weight:500;color:var(--text)}
+.btn-primary{width:100%;padding:14px;font-size:16px;font-weight:600;background:var(--text);color:var(--bg);border:none;border-radius:var(--radius-sm);cursor:pointer;font-family:inherit;transition:all 0.2s;letter-spacing:-0.2px}
+.btn-primary:active{opacity:0.7}
+.btn-primary:disabled{opacity:0.35;cursor:not-allowed}
+.btn-primary.success{background:var(--success)}
+.btn-secondary{width:100%;padding:10px;font-size:14px;font-weight:500;background:var(--bg2);color:var(--text);border:0.5px solid var(--border2);border-radius:var(--radius-sm);cursor:pointer;font-family:inherit}
+.btn-danger{width:100%;padding:11px;font-size:14px;font-weight:500;background:transparent;color:var(--danger);border:0.5px solid var(--danger-border);border-radius:var(--radius-sm);cursor:pointer;font-family:inherit;margin-top:10px}
+.btn-sm{font-size:13px;padding:7px 12px;background:var(--bg2);color:var(--text);border:0.5px solid var(--border2);border-radius:var(--radius-sm);cursor:pointer;font-family:inherit;white-space:nowrap}
+.divider{border:none;border-top:0.5px solid var(--border);margin:13px 0}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:0.5px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px 13px;cursor:pointer;border:none;background:transparent;font-family:inherit;gap:3px}
+.nav-icon{font-size:22px;line-height:1}
+.nav-lbl{font-size:11px;font-weight:500;color:var(--text3)}
+.nav-btn.on .nav-lbl{color:var(--text)}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:11px 22px;border-radius:22px;font-size:14px;font-weight:500;opacity:0;transition:opacity 0.25s;pointer-events:none;white-space:nowrap;z-index:999}
+.toast.show{opacity:1}
+/* 幣種格狀選擇 */
+.curr-grid-btn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.cg-btn{padding:10px 4px;text-align:center;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:all 0.15s}
+.cg-btn.on{background:var(--text);border-color:var(--text)}
+.cg-btn .cflag{font-size:16px;display:block;margin-bottom:3px;line-height:1}
+.cg-btn .ccode{font-size:11px;font-weight:500;color:var(--text2);display:block}
+.cg-btn.on .ccode{color:var(--bg)}
+.cg-btn .cname{font-size:11px;color:var(--text3);display:block;margin-top:1px}
+.cg-btn.on .cname{color:var(--bg);opacity:0.7}
+.other-curr-btn{width:100%;padding:8px;font-size:12px;color:var(--text3);background:transparent;border:0.5px dashed var(--border2);border-radius:var(--radius-sm);cursor:pointer;text-align:center;font-family:inherit;margin-bottom:8px}
+.amt-row{display:none;align-items:center;gap:10px;padding:10px 12px;background:var(--accent-bg);border-radius:var(--radius-sm);border:0.5px solid var(--accent-border);margin-bottom:8px}
+.amt-row.show{display:flex}
+.amt-flag{font-size:18px}
+.amt-label{font-size:13px;color:var(--accent);flex:1}
+.amt-label strong{font-weight:600}
+.amt-input{width:90px;font-size:15px;font-weight:500;color:var(--text);border:none;background:transparent;text-align:right;outline:none;font-family:inherit}
+.add-slot-btn{width:100%;padding:9px;font-size:13px;color:var(--text2);background:var(--bg2);border:0.5px dashed var(--border2);border-radius:var(--radius-sm);cursor:pointer;text-align:center;font-family:inherit}
+.parent-amt-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg2);border-radius:var(--radius-sm);margin-bottom:8px}
+.parent-amt-row:last-child{margin-bottom:0}
+.parent-flag{font-size:18px}
+.parent-label{font-size:13px;color:var(--text2);flex:1}
+.parent-label strong{color:var(--text);font-weight:500}
+.parent-input{width:100px;font-size:15px;font-weight:500;color:var(--text);border:none;background:transparent;text-align:right;outline:none;font-family:inherit}
+/* 快速記帳 */
+.quick-amount-row{display:flex;align-items:center;gap:10px;padding:18px 16px;background:var(--bg2);border-radius:var(--radius-sm);margin-bottom:16px;border:0.5px solid var(--border2)}
+.quick-amount-input{flex:1;font-size:48px;font-weight:600;color:var(--text);border:none;background:transparent;outline:none;font-family:inherit;line-height:1;min-width:0}
+.quick-curr-pill{position:relative;font-size:13px;font-weight:500;color:var(--text2);background:var(--bg2);padding:6px 11px;border-radius:var(--radius-sm);border:0.5px solid var(--border2);cursor:pointer;white-space:nowrap;flex-shrink:0;margin-bottom:4px;transition:all 0.15s}
+.quick-curr-pill.open{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+.qc-popup{display:none;position:absolute;top:calc(100% + 6px);right:0;background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius);padding:6px;z-index:300;min-width:140px}
+.qc-popup.show{display:block}
+.qc-opt{padding:8px 12px;font-size:14px;color:var(--text);border-radius:var(--radius-sm);cursor:pointer;display:flex;align-items:center;gap:8px}
+.qc-opt:hover{background:var(--bg2)}
+.qc-opt.sel{font-weight:500;color:var(--accent)}
+.cat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.cat-btn{padding:12px 4px;text-align:center;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);transition:all 0.15s;font-family:inherit;border:none;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.cat-btn.on{background:var(--text);color:var(--bg)}
+.error-banner{display:none;background:var(--danger-bg);border:0.5px solid var(--danger-border);border-radius:var(--radius-sm);padding:10px 14px;margin-top:10px;font-size:13px;color:var(--danger);align-items:center;gap:10px}
+.error-banner.show{display:flex}
+.error-banner-retry{font-size:12px;font-weight:500;color:var(--danger);background:transparent;border:0.5px solid var(--danger-border);border-radius:var(--radius-sm);padding:5px 10px;cursor:pointer;font-family:inherit;white-space:nowrap;flex-shrink:0}
+.quick-item-input{width:100%;font-size:15px;color:var(--text);border:none;border-bottom:0.5px solid var(--border2);background:transparent;padding:4px 0 10px;outline:none;margin-bottom:14px;font-family:inherit}
+.auto-section-label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.09em;margin-bottom:8px}
+.pills-row{display:flex;gap:6px;flex-wrap:wrap}
+.qpill{position:relative;font-size:13px;color:var(--text2);background:var(--bg2);border:0.5px solid var(--border);border-radius:20px;padding:10px 14px;cursor:pointer;transition:all 0.15s;min-height:44px;display:flex;align-items:center}
+.qpill.open{background:var(--accent-bg);color:var(--accent);border-color:var(--accent-border)}
+.qpill-popup{display:none;position:absolute;bottom:calc(100% + 6px);left:0;background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius);padding:6px;z-index:300;min-width:110px;white-space:nowrap}
+.qpill-popup.show{display:block}
+.qpill-opt{padding:7px 12px;font-size:13px;color:var(--text);border-radius:var(--radius-sm);cursor:pointer}
+.qpill-opt:hover{background:var(--bg2)}
+.qpill-opt.sel{font-weight:500;color:var(--accent)}
+/* 外幣換匯頁 */
+.curr-item-row{display:flex;align-items:center;padding:10px 0;border-bottom:0.5px solid var(--border)}
+.curr-item-row:last-child{border-bottom:none;padding-bottom:0}
+.ci-flag{font-size:20px;margin-right:10px;flex-shrink:0}
+.ci-info{flex:1}
+.ci-code{font-size:14px;font-weight:500;color:var(--text)}
+.ci-sub{font-size:11px;color:var(--text3);margin-top:3px}
+.ci-right{text-align:right}
+.ci-remain{font-size:18px;font-weight:600;color:var(--text)}
+.ci-label{font-size:11px;color:var(--text3);margin-top:2px}
+.hist-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:0.5px solid var(--border);font-size:13px}
+.hist-row:last-child{border-bottom:none;padding-bottom:0}
+.hist-date{color:var(--text3);min-width:32px;font-size:11px}
+.hist-from{color:var(--text2)}
+.hist-arr{color:var(--text3)}
+.hist-to{font-weight:500;color:var(--text);flex:1}
+.hist-note{font-size:11px;color:var(--text3)}
+/* 手動修正 */
+.manual-row{display:flex;align-items:center;gap:6px;margin-top:8px}
+.manual-row input{flex:1;font-size:14px;padding:7px 10px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="topbar-row">
+      <h1>旅遊花費記帳</h1>
+      <div class="sync-pill"><span class="sync-dot" id="sync-dot"></span><span id="sync-text">就緒</span></div>
+    </div>
+    <div class="topbar-sub" id="subtitle">請先完成初始設定</div>
+  </div>
+
+  <!-- ── 設定頁 ── -->
+  <div class="page active" id="page-setup">
+    <div id="setup-first">
+      <div class="card">
+        <div class="card-title">旅行成員</div>
+        <div class="info-row"><span class="k">成員</span><span class="v">三口 / 七元</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">旅行名稱</div>
+        <input type="text" id="trip-name-first" placeholder="例如：2025 日本關西">
+      </div>
+      <div class="card">
+        <div class="card-title">帶出的母幣金額</div>
+        <div class="parent-amt-row">
+          <span class="parent-flag">🇹🇼</span>
+          <span class="parent-label">台幣 <strong>TWD</strong></span>
+          <input class="parent-input" type="number" id="init-twd" placeholder="0" min="0">
+        </div>
+        <div class="parent-amt-row">
+          <span class="parent-flag">🇺🇸</span>
+          <span class="parent-label">美金 <strong>USD</strong></span>
+          <input class="parent-input" type="number" id="init-usd" placeholder="0" min="0">
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">當地幣設定</div>
+        <div id="curr-slots-first">
+          <div id="cs1-first">
+            <div style="font-size:12px;color:var(--text2);margin-bottom:8px">幣種 1</div>
+            <div class="curr-grid-btn" id="cg1-first"></div>
+            <button class="other-curr-btn" onclick="toggleManualCurr('m1-first','cg1-first')">✏️ 找不到幣種？手動輸入</button>
+            <input type="text" id="m1-first" placeholder="輸入幣種代碼，例如 AUD" maxlength="5" style="display:none;margin-bottom:8px;text-transform:uppercase">
+            <div class="amt-row" id="ar1-first">
+              <span class="amt-flag" id="af1-first"></span>
+              <span class="amt-label">帶出多少 <strong id="ac1-first"></strong>？</span>
+              <input class="amt-input" type="number" id="ai1-first" placeholder="0" min="0">
+            </div>
+          </div>
+          <div id="cs2-first" style="display:none">
+            <div class="divider"></div>
+            <div style="font-size:12px;color:var(--text2);margin-bottom:8px">幣種 2 <span style="font-size:11px;color:var(--text3)">（選填）</span></div>
+            <div class="curr-grid-btn" id="cg2-first"></div>
+            <button class="other-curr-btn" onclick="toggleManualCurr('m2-first','cg2-first')">✏️ 找不到幣種？手動輸入</button>
+            <input type="text" id="m2-first" placeholder="輸入幣種代碼，例如 AUD" maxlength="5" style="display:none;margin-bottom:8px;text-transform:uppercase">
+            <div class="amt-row" id="ar2-first">
+              <span class="amt-flag" id="af2-first"></span>
+              <span class="amt-label">帶出多少 <strong id="ac2-first"></strong>？</span>
+              <input class="amt-input" type="number" id="ai2-first" placeholder="0" min="0">
+            </div>
+          </div>
+          <button class="add-slot-btn" id="add-slot2-first" onclick="document.getElementById('cs2-first').style.display='block';this.style.display='none'">＋ 新增第二種幣種</button>
+          <div id="cs3-first" style="display:none">
+            <div class="divider"></div>
+            <div style="font-size:12px;color:var(--text2);margin-bottom:8px">幣種 3 <span style="font-size:11px;color:var(--text3)">（選填）</span></div>
+            <div class="curr-grid-btn" id="cg3-first"></div>
+            <button class="other-curr-btn" onclick="toggleManualCurr('m3-first','cg3-first')">✏️ 找不到幣種？手動輸入</button>
+            <input type="text" id="m3-first" placeholder="輸入幣種代碼，例如 AUD" maxlength="5" style="display:none;margin-bottom:8px;text-transform:uppercase">
+            <div class="amt-row" id="ar3-first">
+              <span class="amt-flag" id="af3-first"></span>
+              <span class="amt-label">帶出多少 <strong id="ac3-first"></strong>？</span>
+              <input class="amt-input" type="number" id="ai3-first" placeholder="0" min="0">
+            </div>
+          </div>
+          <button class="add-slot-btn" id="add-slot3-first" onclick="document.getElementById('cs3-first').style.display='block';this.style.display='none'">＋ 新增第三種幣種</button>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="confirmFirstSetup()">開始記帳 →</button>
+    </div>
+
+    <div id="setup-existing" style="display:none">
+      <div class="card">
+        <div class="card-title">目前旅行</div>
+        <div class="info-row"><span class="k">旅行名稱</span><span class="v" id="info-trip">—</span></div>
+        <div class="info-row"><span class="k">消費者</span><span class="v" id="info-names">—</span></div>
+        <div class="info-row"><span class="k">記帳筆數</span><span class="v" id="info-count">0 筆</span></div>
+        <div style="margin-top:12px;padding-top:12px;border-top:0.5px solid var(--border)">
+          <div style="font-size:11px;color:var(--text3);margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em">邀請連結</div>
+          <p style="font-size:12px;color:var(--text2);margin-bottom:8px;line-height:1.6">傳給旅伴，點開即可加入同一個記帳清單，不需要任何設定。</p>
+          <button class="btn-secondary" onclick="copyInviteLink()" id="invite-btn">📋 複製邀請連結</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">旅行成員</div>
+        <div class="info-row"><span class="k">成員</span><span class="v">三口 / 七元</span></div>
+      </div>
+      <div class="card card-danger">
+        <div class="card-title card-title-danger">開始新旅行</div>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:13px;line-height:1.65">目前旅行的資料會保留在 Google 試算表中。介面將清空，讓你設定新的旅行。</p>
+        <div class="form-row"><label class="lbl">新旅行名稱</label><input type="text" id="new-trip-name" placeholder="例如：2026 歐洲"></div>
+        <div class="card-title" style="margin-top:12px;margin-bottom:8px">帶出的母幣金額</div>
+        <div class="parent-amt-row">
+          <span class="parent-flag">🇹🇼</span>
+          <span class="parent-label">台幣 <strong>TWD</strong></span>
+          <input class="parent-input" type="number" id="new-init-twd" placeholder="0" min="0">
+        </div>
+        <div class="parent-amt-row">
+          <span class="parent-flag">🇺🇸</span>
+          <span class="parent-label">美金 <strong>USD</strong></span>
+          <input class="parent-input" type="number" id="new-init-usd" placeholder="0" min="0">
+        </div>
+        <div class="card-title" style="margin-top:12px;margin-bottom:8px">當地幣設定</div>
+        <div id="cs1-new">
+          <div style="font-size:12px;color:var(--text2);margin-bottom:8px">幣種 1</div>
+          <div class="curr-grid-btn" id="cg1-new"></div>
+          <button class="other-curr-btn" onclick="toggleManualCurr('m1-new','cg1-new')">✏️ 找不到幣種？手動輸入</button>
+          <input type="text" id="m1-new" placeholder="輸入幣種代碼" maxlength="5" style="display:none;margin-bottom:8px;text-transform:uppercase">
+          <div class="amt-row" id="ar1-new">
+            <span class="amt-flag" id="af1-new"></span>
+            <span class="amt-label">帶出多少 <strong id="ac1-new"></strong>？</span>
+            <input class="amt-input" type="number" id="ai1-new" placeholder="0" min="0">
+          </div>
+        </div>
+        <div id="cs2-new" style="display:none">
+          <div class="divider"></div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:8px">幣種 2 <span style="font-size:11px;color:var(--text3)">（選填）</span></div>
+          <div class="curr-grid-btn" id="cg2-new"></div>
+          <button class="other-curr-btn" onclick="toggleManualCurr('m2-new','cg2-new')">✏️ 找不到幣種？手動輸入</button>
+          <input type="text" id="m2-new" placeholder="輸入幣種代碼" maxlength="5" style="display:none;margin-bottom:8px;text-transform:uppercase">
+          <div class="amt-row" id="ar2-new">
+            <span class="amt-flag" id="af2-new"></span>
+            <span class="amt-label">帶出多少 <strong id="ac2-new"></strong>？</span>
+            <input class="amt-input" type="number" id="ai2-new" placeholder="0" min="0">
+          </div>
+        </div>
+        <button class="add-slot-btn" id="add-slot2-new" onclick="document.getElementById('cs2-new').style.display='block';this.style.display='none'" style="margin-top:4px">＋ 新增第二種幣種</button>
+        <div id="cs3-new" style="display:none">
+          <div class="divider"></div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:8px">幣種 3 <span style="font-size:11px;color:var(--text3)">（選填）</span></div>
+          <div class="curr-grid-btn" id="cg3-new"></div>
+          <button class="other-curr-btn" onclick="toggleManualCurr('m3-new','cg3-new')">✏️ 找不到幣種？手動輸入</button>
+          <input type="text" id="m3-new" placeholder="輸入幣種代碼" maxlength="5" style="display:none;margin-bottom:8px;text-transform:uppercase">
+          <div class="amt-row" id="ar3-new">
+            <span class="amt-flag" id="af3-new"></span>
+            <span class="amt-label">帶出多少 <strong id="ac3-new"></strong>？</span>
+            <input class="amt-input" type="number" id="ai3-new" placeholder="0" min="0">
+          </div>
+        </div>
+        <button class="add-slot-btn" id="add-slot3-new" onclick="document.getElementById('cs3-new').style.display='block';this.style.display='none'" style="margin-top:4px">＋ 新增第三種幣種</button>
+        <button class="btn-danger" onclick="startNewTrip()">開始新旅行，清空介面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 分帳總覽頁 ── -->
+  <div class="page" id="page-summary">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+      <button onclick="fetchTotalsFromSheet()" style="font-size:13px;padding:8px 14px;background:var(--bg2);color:var(--text2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);cursor:pointer;font-family:inherit;min-height:44px">↻ 同步最新</button>
+    </div>
+    <div class="card" style="border-color:var(--accent-border);background:var(--accent-bg)">
+      <div class="card-title card-title-accent">共用花費（台幣）</div>
+      <div id="total-ab" style="font-size:36px;font-weight:600;letter-spacing:-1px;color:var(--accent);margin-top:6px">$0</div>
+      <div style="margin-top:10px;border-top:0.5px solid var(--accent-border);padding-top:10px;display:flex;gap:12px">
+        <div style="flex:1"><div style="font-size:12px;color:var(--accent);opacity:0.7;margin-bottom:4px">出發前</div><div style="font-size:18px;font-weight:500;color:var(--accent)" id="ab-before">$0</div></div>
+        <div style="flex:1"><div style="font-size:12px;color:var(--accent);opacity:0.7;margin-bottom:4px">旅遊中</div><div style="font-size:18px;font-weight:500;color:var(--accent)" id="ab-during">$0</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">個人花費（台幣）</div>
+      <div class="stat-grid" style="margin-top:4px">
+        <div class="stat">
+          <div class="stat-lbl" id="label-a">三口</div>
+          <div class="stat-val" id="total-a">$0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-lbl" id="label-b">七元</div>
+          <div class="stat-val" id="total-b">$0</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">實際支出</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:10px;margin-top:-4px">誰出了多少錢</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:15px;border-bottom:0.5px solid var(--border)">
+        <span style="color:var(--text2)" id="payer-label-a">三口</span>
+        <span style="font-weight:500;color:var(--text)" id="payer-total-a">$0</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:15px">
+        <span style="color:var(--text2)" id="payer-label-b">七元</span>
+        <span style="font-weight:500;color:var(--text)" id="payer-total-b">$0</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">記帳筆數</div>
+      <div style="font-size:28px;font-weight:600;color:var(--text)" id="summary-count">0 筆</div>
+    </div>
+  </div>
+
+  <!-- ── 外幣換匯頁 ── -->
+  <div class="page" id="page-currency">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+      <button onclick="fetchBalancesFromSheet().then(()=>renderCurrencyPage())" style="font-size:13px;padding:8px 14px;background:var(--bg2);color:var(--text2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);cursor:pointer;font-family:inherit;min-height:44px">↻ 同步換匯</button>
+    </div>
+    <div class="card">
+      <div class="card-title">當地幣餘額</div>
+      <div id="local-currency-list"><p style="font-size:14px;color:var(--text2)">完成設定後顯示</p></div>
+    </div>
+    <div class="card">
+      <div class="card-title">母幣餘額</div>
+      <div id="parent-currency-list"><p style="font-size:14px;color:var(--text2)">完成設定後顯示</p></div>
+    </div>
+    <div class="card card-accent">
+      <div class="card-title card-title-accent">新增換匯</div>
+      <div class="grid2">
+        <div class="form-row"><label class="lbl">日期</label><input type="date" id="ex-date"></div>
+        <div class="form-row"><label class="lbl">花了多少母幣</label><input type="number" id="ex-from-amt" placeholder="0" min="0"></div>
+      </div>
+      <div class="grid2">
+        <div class="form-row"><label class="lbl">母幣種類</label>
+          <select id="ex-from-curr"><option value="TWD">🇹🇼 台幣 TWD</option><option value="USD">🇺🇸 美金 USD</option></select>
+        </div>
+        <div class="form-row"><label class="lbl">換成</label><select id="ex-to-curr"></select></div>
+      </div>
+      <div class="form-row"><label class="lbl">取得當地幣金額</label><input type="number" id="ex-to-amt" placeholder="0" min="0"></div>
+      <div class="form-row"><label class="lbl">備注（選填）</label><input type="text" id="ex-note" placeholder="例如：機場換匯、銀行換匯"></div>
+      <button class="btn-primary" id="exchange-btn" onclick="submitExchange()" style="margin-top:4px">記錄換匯 ✓</button>
+    </div>
+    <div class="card" id="exchange-history-card" style="display:none">
+      <div class="card-title">換匯紀錄</div>
+      <div id="exchange-history-list"></div>
+    </div>
+  </div>
+
+  <!-- ── 新增消費頁（快速記帳）── -->
+  <div class="page" id="page-add">
+    <div class="card">
+      <div class="card-title">新增消費</div>
+      <div class="quick-amount-row">
+        <input class="quick-amount-input" type="number" id="f-amount" placeholder="0" min="0" oninput="calcTWD()" autofocus>
+        <div class="quick-curr-pill" id="curr-pill" onclick="toggleCurrPill()">
+          <span id="curr-pill-text">TWD</span>
+          <div class="qc-popup" id="curr-popup"></div>
+        </div>
+      </div>
+      <div id="rate-section" style="display:none;margin-bottom:14px">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">匯率（1 <span id="curr-unit"></span> = ? 台幣）<span id="rate-status" style="font-size:11px;color:var(--text3);margin-left:6px"></span></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="number" id="f-rate" placeholder="抓取中…" step="0.0001" min="0" oninput="calcTWD()" style="flex:1">
+          <div style="font-size:13px;color:var(--text2);white-space:nowrap">≈ <strong id="twd-preview" style="color:var(--text)">$0</strong> TWD</div>
+        </div>
+      </div>
+      <div class="cat-grid" id="cat-grid">
+        <button class="cat-btn" onclick="selCat(this)" data-val="餐飲">🍜 餐飲</button>
+        <button class="cat-btn" onclick="selCat(this)" data-val="交通">🚌 交通</button>
+        <button class="cat-btn" onclick="selCat(this)" data-val="門票 / 景點">🎟 門票</button>
+        <button class="cat-btn" onclick="selCat(this)" data-val="購物">🛍 購物</button>
+        <button class="cat-btn" onclick="selCat(this)" data-val="住宿">🏨 住宿</button>
+        <button class="cat-btn" onclick="selCat(this)" data-val="機票">✈️ 機票</button>
+        <button class="cat-btn" onclick="selCat(this)" data-val="其他">📦 其他</button>
+      </div>
+      <input class="quick-item-input" type="text" id="f-item" placeholder="項目說明（選填）">
+      <div class="divider" style="margin-bottom:12px"></div>
+      <div class="auto-section-label">自動帶入 — 點擊可修改</div>
+      <div class="pills-row" id="pills-row">
+        <div class="qpill" id="pill-pay" onclick="togglePill('pill-pay','popup-pay')">
+          <span id="pill-pay-text">現金</span>
+          <div class="qpill-popup" id="popup-pay">
+            <div class="qpill-opt sel" onclick="selPill('pill-pay','popup-pay','現金',event)">現金</div>
+            <div class="qpill-opt" onclick="selPill('pill-pay','popup-pay','刷卡',event)">刷卡</div>
+          </div>
+        </div>
+        <div class="qpill" id="pill-timing" onclick="togglePill('pill-timing','popup-timing')">
+          <span id="pill-timing-text">旅遊中</span>
+          <div class="qpill-popup" id="popup-timing">
+            <div class="qpill-opt sel" onclick="selPill('pill-timing','popup-timing','旅遊中',event)">旅遊中</div>
+            <div class="qpill-opt" onclick="selPill('pill-timing','popup-timing','出發前',event)">出發前</div>
+          </div>
+        </div>
+        <div class="qpill" id="pill-payer" onclick="togglePill('pill-payer','popup-payer')">
+          <span id="pill-payer-text">A 支付</span>
+          <div class="qpill-popup" id="popup-payer">
+            <div class="qpill-opt sel" id="payer-opt-a" onclick="selPayerPill(this,event)">A</div>
+            <div class="qpill-opt" id="payer-opt-b" onclick="selPayerPill(this,event)">B</div>
+          </div>
+        </div>
+        <div class="qpill" id="pill-split" onclick="togglePill('pill-split','popup-split')">
+          <span id="pill-split-text">共用</span>
+          <div class="qpill-popup" id="popup-split">
+            <div class="qpill-opt sel" onclick="selPill('pill-split','popup-split','共用',event)">共用</div>
+            <div class="qpill-opt" onclick="selPill('pill-split','popup-split','三口',event)">三口</div>
+            <div class="qpill-opt" onclick="selPill('pill-split','popup-split','七元',event)">七元</div>
+          </div>
+        </div>
+        <div class="qpill" id="pill-date" style="position:relative;overflow:hidden">
+          <span id="pill-date-text">今天</span>
+          <input type="date" id="f-date" onchange="updateDatePill()" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%">
+        </div>
+      </div>
+      <div style="height:16px"></div>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav" id="bottom-nav-main">
+  <button class="nav-btn" id="nav-summary" onclick="goPage('summary')"><span class="nav-icon">📊</span><span class="nav-lbl">分帳總覽</span></button>
+  <button class="nav-btn" id="nav-currency" onclick="goPage('currency')"><span class="nav-icon">💱</span><span class="nav-lbl">外幣換匯</span></button>
+  <button class="nav-btn" id="nav-add" onclick="goPage('add')"><span class="nav-icon">➕</span><span class="nav-lbl">新增消費</span></button>
+  <button class="nav-btn on" id="nav-setup" onclick="goPage('setup')"><span class="nav-icon">⚙️</span><span class="nav-lbl">設定</span></button>
+</nav>
+
+<div id="bottom-nav-submit" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:200;padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:var(--bg3);border-top:0.5px solid var(--border);flex-direction:column;gap:8px">
+  <div class="error-banner" id="submit-error">
+    <span style="flex:1">⚠️ 同步失敗，資料已暫存</span>
+    <button class="error-banner-retry" onclick="retryLastSubmit()">重試</button>
+  </div>
+  <div style="display:flex;flex-direction:row;gap:10px;align-items:center">
+    <button onclick="submitEntry()" id="submit-btn" class="btn-primary" style="flex:1;padding:16px">送出記帳 ✓</button>
+    <button onclick="goPage('summary')" style="flex:0 0 68px;padding:16px 0;font-size:14px;font-weight:500;background:var(--bg2);color:var(--text2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);cursor:pointer;font-family:inherit">取消</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SCRIPT_URL="https://script.google.com/macros/s/AKfycbycX3YdSowaRzf1kawigSqOn9mXCaHn52TxAUlu5DIfC79mR6XFWL7UM1JY0UxFUz_E/exec";
+const STORAGE_KEY='travel_expense_v4';
+const CURR_LIST=[
+  {code:'JPY',flag:'🇯🇵',name:'日圓'},
+  {code:'GBP',flag:'🇬🇧',name:'英鎊'},
+  {code:'EUR',flag:'🇪🇺',name:'歐元'},
+  {code:'KRW',flag:'🇰🇷',name:'韓元'},
+  {code:'THB',flag:'🇹🇭',name:'泰銖'},
+  {code:'VND',flag:'🇻🇳',name:'越南盾'},
+  {code:'PHP',flag:'🇵🇭',name:'披索'},
+  {code:'USD',flag:'🇺🇸',name:'美金'},
+];
+
+const NAME_A='三口',NAME_B='七元';
+let nameA=NAME_A,nameB=NAME_B,currencies=[],totals={a:0,b:0,ab:0,abBefore:0,abDuring:0,aBefore:0,aDuring:0,bBefore:0,bDuring:0};
+let payerTotals={a:0,b:0};
+let entryCount=0,currentTrip='',setupDone=false;
+let parentCurrencies={TWD:0,USD:0};
+let exchangeHistory=[];
+let lastPay='現金',lastTiming='旅遊中',lastPayer='A 支付',lastSplit='共用';
+
+function saveState(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify({nameA,nameB,currencies,totals,payerTotals,entryCount,currentTrip,setupDone,parentCurrencies,exchangeHistory,lastPay,lastTiming,lastPayer,lastSplit}));}catch(e){}
+}
+function loadState(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(!raw)return false;
+    const s=JSON.parse(raw);
+    nameA=NAME_A;nameB=NAME_B;
+    currencies=s.currencies||[];
+    totals=s.totals||{a:0,b:0,ab:0,abBefore:0,abDuring:0,aBefore:0,aDuring:0,bBefore:0,bDuring:0};
+    ['abBefore','abDuring','aBefore','aDuring','bBefore','bDuring'].forEach(k=>{totals[k]=totals[k]||0;});
+    payerTotals=s.payerTotals||{a:0,b:0};
+    entryCount=s.entryCount||0;currentTrip=s.currentTrip||'';setupDone=s.setupDone||false;
+    parentCurrencies=s.parentCurrencies||{TWD:0,USD:0};
+    exchangeHistory=s.exchangeHistory||[];
+    lastPay=s.lastPay||'現金';lastTiming=s.lastTiming||'旅遊中';
+    lastPayer=s.lastPayer||'A 支付';lastSplit=s.lastSplit||'共用';
+    return setupDone;
+  }catch(e){return false;}
+}
+
+function setSyncStatus(s){
+  document.getElementById('sync-dot').className='sync-dot'+(s==='syncing'?' syncing':s==='error'?' error':'');
+  document.getElementById('sync-text').textContent=s==='syncing'?'同步中…':s==='error'?'同步失敗':'已同步';
+}
+
+function goPage(name){
+  if(name!=='setup'&&!setupDone){showToast('請先完成初始設定');return;}
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('page-'+name).classList.add('active');
+  const nb=document.getElementById('nav-'+name);if(nb)nb.classList.add('on');
+  const isAdd=name==='add';
+  document.getElementById('bottom-nav-main').style.display=isAdd?'none':'flex';
+  document.getElementById('bottom-nav-submit').style.display=isAdd?'flex':'none';
+  if(name==='currency'){
+    // 先用舊資料立即顯示，背景再同步
+    renderCurrencyPage();
+    fetchBalancesFromSheet().then(()=>renderCurrencyPage());
+  }
+  if(name==='add'){initQuickEntry();setTimeout(()=>{document.getElementById('f-amount').focus();},100);}
+}
+
+// ── 幣種格狀按鈕初始化 ──
+function buildCurrGrid(gridId, prefix, suffix){
+  const grid=document.getElementById(gridId);
+  if(!grid)return;
+  grid.innerHTML='';
+  CURR_LIST.forEach(c=>{
+    const btn=document.createElement('button');
+    btn.className='cg-btn';btn.type='button';
+    btn.innerHTML=`<span class="cflag">${c.flag}</span><span class="ccode">${c.code}</span><span class="cname">${c.name}</span>`;
+    btn.onclick=()=>selCurrGrid(btn,gridId,prefix,suffix,c);
+    grid.appendChild(btn);
+  });
+}
+function selCurrGrid(btn,gridId,prefix,suffix,c){
+  document.querySelectorAll('#'+gridId+' .cg-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  const ar=document.getElementById('ar'+prefix+suffix);
+  const af=document.getElementById('af'+prefix+suffix);
+  const ac=document.getElementById('ac'+prefix+suffix);
+  af.textContent=c.flag;ac.textContent=c.code;
+  ar.classList.add('show');
+}
+function toggleManualCurr(inputId,gridId){
+  const inp=document.getElementById(inputId);
+  const show=inp.style.display==='none';
+  inp.style.display=show?'block':'none';
+  if(show)inp.focus();
+}
+function initAllCurrGrids(){
+  ['first','new'].forEach(suffix=>{
+    for(let i=1;i<=3;i++) buildCurrGrid('cg'+i+'-'+suffix,i,'-'+suffix);
+  });
+}
+
+function getCurrFromSlot(i,suffix){
+  const grid=document.getElementById('cg'+i+'-'+suffix);
+  if(!grid)return null;
+  const on=grid.querySelector('.cg-btn.on');
+  if(on){
+    const code=on.querySelector('.ccode').textContent;
+    const flag=on.querySelector('.cflag').textContent;
+    const init=parseFloat(document.getElementById('ai'+i+'-'+suffix).value)||0;
+    return{code,flag,init,remaining:init};
+  }
+  const manual=document.getElementById('m'+i+'-'+suffix);
+  if(manual&&manual.style.display!=='none'&&manual.value.trim()){
+    const code=manual.value.trim().toUpperCase();
+    const init=parseFloat(document.getElementById('ai'+i+'-'+suffix).value)||0;
+    return{code,flag:'',init,remaining:init};
+  }
+  return null;
+}
+
+// ── 設定 ──
+function confirmFirstSetup(){
+  const trip=document.getElementById('trip-name-first').value.trim();
+  if(!trip){showToast('請輸入旅行名稱');return;}
+  const currs=[];
+  for(let i=1;i<=3;i++){const c=getCurrFromSlot(i,'first');if(c)currs.push(c);}
+  if(!currs.length){showToast('請至少選擇一種當地幣');return;}
+  const invalid=currs.filter(c=>c.code==='TWD'||c.code==='USD');
+  if(invalid.length){
+    if(!confirm(invalid.map(c=>c.code).join('、')+' 已設為母幣，確定要同時作為當地幣使用嗎？')){return;}
+  }
+  nameA=NAME_A;nameB=NAME_B;currentTrip=trip;
+  currencies=currs.map(c=>({...c,remaining:c.init||0}));
+  // 清除舊版本 localStorage 殘留
+  try{localStorage.removeItem('travel_expense_v1');localStorage.removeItem('travel_expense_v2');localStorage.removeItem('travel_expense_v3');}catch(e){}
+  totals={a:0,b:0,ab:0,abBefore:0,abDuring:0,aBefore:0,aDuring:0,bBefore:0,bDuring:0};
+  payerTotals={a:0,b:0};entryCount=0;exchangeHistory=[];
+  parentCurrencies={TWD:parseFloat(document.getElementById('init-twd').value)||0,USD:parseFloat(document.getElementById('init-usd').value)||0};
+  applySetup(true);
+}
+
+function startNewTrip(){
+  const trip=document.getElementById('new-trip-name').value.trim();
+  if(!trip){showToast('請輸入新旅行名稱');return;}
+  const currs=[];
+  for(let i=1;i<=3;i++){const c=getCurrFromSlot(i,'new');if(c)currs.push(c);}
+  if(!currs.length){showToast('請至少選擇一種當地幣');return;}
+  const invalidNew=currs.filter(c=>c.code==='TWD'||c.code==='USD');
+  if(invalidNew.length){
+    if(!confirm(invalidNew.map(c=>c.code).join('、')+' 已設為母幣，確定要同時作為當地幣使用嗎？')){return;}
+  }
+  currentTrip=trip;
+  currencies=currs.map(c=>({...c,remaining:c.init||0}));
+  totals={a:0,b:0,ab:0,abBefore:0,abDuring:0,aBefore:0,aDuring:0,bBefore:0,bDuring:0};
+  payerTotals={a:0,b:0};entryCount=0;exchangeHistory=[];
+  parentCurrencies={TWD:parseFloat(document.getElementById('new-init-twd').value)||0,USD:parseFloat(document.getElementById('new-init-usd').value)||0};
+  // 清除舊版本的 localStorage 殘留
+  try{localStorage.removeItem('travel_expense_v1');localStorage.removeItem('travel_expense_v2');localStorage.removeItem('travel_expense_v3');}catch(e){}
+  applySetup(true);
+  showToast('✓ 新旅行「'+trip+'」已開始');
+}
+
+function applySetup(saveConfig=false){
+  setupDone=true;
+  document.getElementById('subtitle').textContent=currentTrip;
+  document.getElementById('label-a').textContent=nameA;
+  document.getElementById('label-b').textContent=nameB;
+  document.getElementById('payer-label-a').textContent=nameA;
+  document.getElementById('payer-label-b').textContent=nameB;
+  document.getElementById('info-trip').textContent=currentTrip;
+  document.getElementById('info-names').textContent=nameA+' / '+nameB;
+  document.getElementById('info-count').textContent=entryCount+' 筆';
+
+  // 更新幣值 popup
+  buildCurrPopup();
+
+  // 換匯換成下拉
+  const exTo=document.getElementById('ex-to-curr');
+  exTo.innerHTML='';
+  currencies.forEach(c=>{const o=document.createElement('option');o.value=c.code;o.textContent=(c.flag||'')+' '+c.code;exTo.appendChild(o);});
+
+  // pill 初始化 — 用真名
+  document.getElementById('pill-payer-text').textContent=nameA+' 支付';
+  document.getElementById('payer-opt-a').textContent=nameA;
+  document.getElementById('payer-opt-b').textContent=nameB;
+  lastPayer=nameA+' 支付';
+  const payerOpts=document.getElementById('popup-payer').querySelectorAll('.qpill-opt');
+  payerOpts[0].classList.add('sel');
+  payerOpts[1].classList.remove('sel');
+
+  const today=new Date().toISOString().split('T')[0];
+  document.getElementById('f-date').value=today;
+  document.getElementById('ex-date').value=today;
+
+  updateTotalsUI();
+  renderCurrencyPage();
+  saveState();
+  if(saveConfig){
+    fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({type:'saveConfig',nameA,nameB,trip:currentTrip,
+        currencies:currencies.map(c=>({code:c.code,flag:c.flag||'',name:c.name||'',init:c.init||0})),
+        initTWD:parentCurrencies.TWD||0,
+        initUSD:parentCurrencies.USD||0
+      })});
+  }
+  document.getElementById('setup-first').style.display='none';
+  document.getElementById('setup-existing').style.display='block';
+  goPage('summary');
+}
+
+function saveNames(){
+  nameA=NAME_A;nameB=NAME_B;applySetup(true);showToast('✓ 名稱已更新');
+}
+
+// ── 幣值 popup ──
+function buildCurrPopup(){
+  const popup=document.getElementById('curr-popup');
+  popup.innerHTML='';
+  // 當地幣優先
+  currencies.forEach(c=>{
+    const d=document.createElement('div');
+    d.className='qc-opt';
+    d.innerHTML=(c.flag||'')+' <span>'+c.code+'</span>';
+    d.onclick=(e)=>{e.stopPropagation();selectCurr(c.code,c.flag||'');};
+    popup.appendChild(d);
+  });
+  // TWD 在後
+  const twd=document.createElement('div');
+  twd.className='qc-opt';
+  twd.innerHTML='🇹🇼 <span>TWD 台幣</span>';
+  twd.onclick=(e)=>{e.stopPropagation();selectCurr('TWD','🇹🇼');};
+  popup.appendChild(twd);
+  // 預設選第一個當地幣
+  if(currencies.length) selectCurr(currencies[0].code,currencies[0].flag||'',false);
+}
+
+function toggleCurrPill(){
+  const pill=document.getElementById('curr-pill');
+  const popup=document.getElementById('curr-popup');
+  const showing=popup.classList.contains('show');
+  closeAllPopups();
+  if(!showing){popup.classList.add('show');pill.classList.add('open');}
+}
+
+function selectCurr(code,flag,closePopup=true){
+  document.getElementById('curr-pill-text').textContent=code;
+  document.querySelectorAll('#curr-popup .qc-opt').forEach(o=>{
+    o.classList.toggle('sel',o.querySelector('span').textContent.startsWith(code));
+  });
+  if(closePopup){
+    document.getElementById('curr-popup').classList.remove('show');
+    document.getElementById('curr-pill').classList.remove('open');
+  }
+  const isTWD=code==='TWD';
+  document.getElementById('rate-section').style.display=isTWD?'none':'block';
+  document.getElementById('curr-unit').textContent=code;
+  if(!isTWD)fetchRate(code);
+  calcTWD();
+}
+
+// ── 快速記帳 ──
+function initQuickEntry(){
+  document.getElementById('pill-pay-text').textContent=lastPay;
+  document.getElementById('pill-timing-text').textContent=lastTiming;
+  document.getElementById('pill-payer-text').textContent=lastPayer;
+  document.getElementById('pill-split-text').textContent=lastSplit;
+  updateDatePill();
+  // 重置 popup selected 狀態
+  setPopupSel('popup-pay',lastPay);
+  setPopupSel('popup-timing',lastTiming);
+  const payerShort=lastPayer.replace(' 支付','');
+  document.querySelectorAll('#popup-payer .qpill-opt').forEach(o=>{
+    o.classList.toggle('sel',o.textContent===payerShort);
+  });
+  setPopupSel('popup-split',lastSplit);
+}
+function selCat(btn){
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+function selPayerPill(opt,e){
+  e.stopPropagation();
+  const name=opt.textContent;
+  document.getElementById('pill-payer-text').textContent=name+' 支付';
+  document.querySelectorAll('#popup-payer .qpill-opt').forEach(o=>o.classList.remove('sel'));
+  opt.classList.add('sel');
+  document.getElementById('popup-payer').classList.remove('show');
+  document.getElementById('pill-payer').classList.remove('open');
+}
+function setPopupSel(popupId,val){
+  document.querySelectorAll('#'+popupId+' .qpill-opt').forEach(o=>{
+    o.classList.toggle('sel',o.textContent===val);
+  });
+}
+function togglePill(pillId,popupId){
+  const pill=document.getElementById(pillId);
+  const popup=document.getElementById(popupId);
+  const showing=popup.classList.contains('show');
+  closeAllPopups();
+  if(!showing){popup.classList.add('show');pill.classList.add('open');}
+}
+function selPill(pillId,popupId,val,e){
+  e.stopPropagation();
+  document.getElementById(pillId).querySelector('span').textContent=val;
+  document.querySelectorAll('#'+popupId+' .qpill-opt').forEach(o=>o.classList.remove('sel'));
+  e.currentTarget.classList.add('sel');
+  document.getElementById(popupId).classList.remove('show');
+  document.getElementById(pillId).classList.remove('open');
+}
+function updateDatePill(){
+  const val=document.getElementById('f-date').value;
+  if(!val){document.getElementById('pill-date-text').textContent='今天';return;}
+  const d=new Date(val+'T00:00:00');
+  document.getElementById('pill-date-text').textContent=(d.getMonth()+1)+'/'+(d.getDate());
+}
+function closeAllPopups(){
+  document.querySelectorAll('.qpill-popup.show,.qc-popup.show').forEach(p=>{
+    p.classList.remove('show');
+    const parent=p.closest('.qpill,.quick-curr-pill');
+    if(parent)parent.classList.remove('open');
+  });
+}
+document.addEventListener('click',function(e){
+  if(!e.target.closest('.qpill')&&!e.target.closest('.quick-curr-pill')) closeAllPopups();
+});
+
+// ── 匯率（含快取，當天同幣種不重複抓）──
+const _rateCache={};  // { 'JPY': { rate: 0.22, date: '2025-05-01' } }
+
+async function fetchRate(curr){
+  const statusEl=document.getElementById('rate-status');
+  const rateEl=document.getElementById('f-rate');
+  const today=new Date().toISOString().split('T')[0];
+  const key=curr.trim().toUpperCase();
+
+  // 先顯示快取值（讓使用者可以立刻看到、輸入）
+  if(_rateCache[key]){
+    rateEl.value=_rateCache[key].rate.toFixed(4);
+    calcTWD();
+    if(_rateCache[key].date===today){
+      statusEl.textContent='即時匯率 ✓';
+      return; // 當天快取，不重抓
+    }
+    statusEl.textContent='更新中…';
+  } else {
+    statusEl.textContent='抓取中…';
+    rateEl.placeholder='抓取中…';
+  }
+
+  // 背景抓新匯率
+  try{
+    const res=await fetch(`https://open.er-api.com/v6/latest/${key}`);
+    if(!res.ok) throw new Error('err');
+    const data=await res.json();
+    const rate=data.rates&&data.rates.TWD;
+    if(rate){
+      _rateCache[key]={rate,date:today};
+      rateEl.value=rate.toFixed(4);
+      statusEl.textContent='即時匯率 ✓';
+      calcTWD();
+    } else throw new Error('no TWD');
+  }catch(e){
+    try{
+      const res2=await fetch(`https://api.exchangerate-api.com/v4/latest/${key}`);
+      const data2=await res2.json();
+      const rate2=data2.rates&&data2.rates.TWD;
+      if(rate2){
+        _rateCache[key]={rate:rate2,date:today};
+        rateEl.value=rate2.toFixed(4);
+        statusEl.textContent='即時匯率 ✓';
+        calcTWD();
+      } else {
+        if(!_rateCache[key]) statusEl.textContent='請手動填入';
+        else statusEl.textContent='使用上次匯率';
+      }
+    }catch(e2){
+      if(!_rateCache[key]){ statusEl.textContent='請手動填入'; rateEl.placeholder='請手動填入'; }
+      else statusEl.textContent='使用上次匯率';
+    }
+  }
+}
+function calcTWD(){
+  const curr=document.getElementById('curr-pill-text').textContent;
+  const amount=parseFloat(document.getElementById('f-amount').value)||0;
+  if(curr==='TWD'){
+    document.getElementById('twd-preview')&&(document.getElementById('twd-preview').textContent='$'+Math.round(amount).toLocaleString());
+    return;
+  }
+  const rate=parseFloat(document.getElementById('f-rate').value)||0;
+  const twd=amount&&rate?Math.round(amount*rate):0;
+  const el=document.getElementById('twd-preview');
+  if(el)el.textContent='$'+twd.toLocaleString();
+}
+
+// ── 外幣換匯頁（資料全部來自 Sheet，兩人保證同步）──
+let _serverBalances = null;
+
+async function fetchBalancesFromSheet(){
+  if(!currentTrip) return;
+  try{
+    setSyncStatus('syncing');
+    const res = await fetch(SCRIPT_URL+'?action=getBalances&trip='+encodeURIComponent(currentTrip));
+    const data = await res.json();
+    _serverBalances = data;
+    // 同步回本地，讓 submitEntry 現金扣款有正確基礎
+    if(data.localBalances){
+      currencies.forEach(c=>{
+        const b = data.localBalances[c.code];
+        if(b !== undefined) c.remaining = b.remaining;
+      });
+    }
+    if(data.initTWD !== undefined) parentCurrencies.TWD = data.initTWD;
+    if(data.initUSD !== undefined) parentCurrencies.USD = data.initUSD;
+    if(data.history) exchangeHistory = data.history;
+    saveState();
+    setSyncStatus('ok');
+  }catch(e){ setSyncStatus('error'); }
+}
+
+function renderCurrencyPage(){
+  const b = _serverBalances;
+  // 當地幣
+  const lList = document.getElementById('local-currency-list');
+  lList.innerHTML = '';
+  if(!currencies.length){ lList.innerHTML='<p style="font-size:14px;color:var(--text2)">完成設定後顯示</p>'; return; }
+  currencies.forEach(c=>{
+    let remaining = c.remaining, cashSpent = 0, received = 0;
+    if(b && b.localBalances && b.localBalances[c.code]){
+      remaining = b.localBalances[c.code].remaining;
+      cashSpent = b.localBalances[c.code].cashSpent;
+      received  = b.localBalances[c.code].received;
+    }
+    const row = document.createElement('div'); row.className='curr-item-row';
+    row.innerHTML=`
+      <span class="ci-flag">${c.flag||'💵'}</span>
+      <div class="ci-info">
+        <div class="ci-code">${c.code}</div>
+        <div class="ci-sub">換匯取得 ${Number(received).toLocaleString()} · 現金消費 ${Number(cashSpent).toLocaleString()} ${c.code}</div>
+      </div>
+      <div class="ci-right">
+        <div class="ci-remain" id="remain-val-${c.code}">${Number(remaining).toLocaleString()}</div>
+        <div class="ci-label">剩餘</div>
+      </div>`;
+    lList.appendChild(row);
+    const manRow = document.createElement('div'); manRow.className='manual-row';
+    manRow.innerHTML=`<input type="number" id="remain-input-${c.code}" placeholder="手動修正餘額" min="0"><button class="btn-sm" onclick="setRemain('${c.code}')">更新</button>`;
+    lList.appendChild(manRow);
+  });
+  // 母幣
+  const pList = document.getElementById('parent-currency-list');
+  pList.innerHTML = '';
+  [['TWD','🇹🇼','台幣'],['USD','🇺🇸','美金']].forEach(([code,flag,name])=>{
+    let initAmt = parentCurrencies[code]||0, spent = getParentSpent(code), cashSp = 0;
+    if(b){
+      if(code==='TWD'){ initAmt=b.initTWD||0; spent=b.parentSpentTWD||0; cashSp=b.twdCashSpent||0; }
+      if(code==='USD'){ initAmt=b.initUSD||0; spent=b.parentSpentUSD||0; cashSp=b.usdCashSpent||0; }
+    }
+    const remain = Math.max(0, initAmt - spent - cashSp);
+    const row = document.createElement('div'); row.className='curr-item-row';
+    row.innerHTML=`
+      <span class="ci-flag">${flag}</span>
+      <div class="ci-info">
+        <div class="ci-code">${name} ${code}</div>
+        <div class="ci-sub">帶出 ${Number(initAmt).toLocaleString()} · 已換出 ${Number(spent).toLocaleString()}</div>
+      </div>
+      <div class="ci-right">
+        <div class="ci-remain">${Number(remain).toLocaleString()}</div>
+        <div class="ci-label">剩餘</div>
+      </div>`;
+    pList.appendChild(row);
+    const manRow = document.createElement('div'); manRow.className='manual-row';
+    manRow.innerHTML=`<input type="number" id="parent-input-${code}" placeholder="修正帶出金額" min="0"><button class="btn-sm" onclick="setParent('${code}')">更新</button>`;
+    pList.appendChild(manRow);
+  });
+  // 換匯紀錄
+  const history = (b && b.history) ? b.history : exchangeHistory;
+  const histCard = document.getElementById('exchange-history-card');
+  const histList = document.getElementById('exchange-history-list');
+  if(history.length){
+    histCard.style.display='block'; histList.innerHTML='';
+    history.slice().reverse().forEach(h=>{
+      const row = document.createElement('div'); row.className='hist-row';
+      const d = new Date(h.date+'T00:00:00');
+      const dateStr = (d.getMonth()+1)+'/'+(d.getDate());
+      row.innerHTML=`<span class="hist-date">${dateStr}</span><span class="hist-from">${h.fromCurr} ${Number(h.fromAmount).toLocaleString()}</span><span class="hist-arr">→</span><span class="hist-to">${h.toCurr} ${Number(h.toAmount).toLocaleString()}</span><span class="hist-note">${h.note||''}</span>`;
+      histList.appendChild(row);
+    });
+  } else { histCard.style.display='none'; }
+}
+
+function getCashSpent(code){
+  const cur=currencies.find(c=>c.code===code);
+  if(!cur) return 0;
+  const received=exchangeHistory.filter(h=>h.toCurr===code).reduce((s,h)=>s+Number(h.toAmount),0);
+  return Math.max(0,(cur.init||0)+received-cur.remaining);
+}
+function getParentSpent(code){
+  return exchangeHistory.filter(h=>h.fromCurr===code).reduce((s,h)=>s+Number(h.fromAmount),0);
+}
+
+function setParent(code){
+  const val=parseFloat(document.getElementById('parent-input-'+code).value);
+  if(isNaN(val)){showToast('請輸入有效金額');return;}
+  parentCurrencies[code]=val;
+  document.getElementById('parent-input-'+code).value='';
+  saveState();renderCurrencyPage();
+  showToast(code+' 帶出金額已更新為 '+val.toLocaleString());
+}
+function setRemain(code){
+  const val=parseFloat(document.getElementById('remain-input-'+code).value);
+  if(isNaN(val)){showToast('請輸入有效金額');return;}
+  const cur=currencies.find(c=>c.code===code);
+  if(cur)cur.remaining=val;
+  const el=document.getElementById('remain-val-'+code);
+  if(el)el.textContent=val.toLocaleString();
+  document.getElementById('remain-input-'+code).value='';
+  saveState();showToast(code+' 餘額已修正');
+}
+
+// ── 換匯送出 ──
+async function submitExchange(){
+  const date=document.getElementById('ex-date').value;
+  const fromCurr=document.getElementById('ex-from-curr').value;
+  const fromAmt=parseFloat(document.getElementById('ex-from-amt').value);
+  const toCurr=document.getElementById('ex-to-curr').value;
+  const toAmt=parseFloat(document.getElementById('ex-to-amt').value);
+  const note=document.getElementById('ex-note').value.trim();
+  if(!date||isNaN(fromAmt)||!fromAmt||isNaN(toAmt)||!toAmt){showToast('請填寫完整換匯資料');return;}
+  // 加當地幣（母幣不直接扣，由 getParentSpent 從換匯歷史計算剩餘）
+  const cur=currencies.find(c=>c.code===toCurr);
+  if(cur)cur.remaining+=toAmt;
+  // 記錄歷史
+  exchangeHistory.push({date,fromCurr,fromAmount:fromAmt,toCurr,toAmount:toAmt,note});
+  saveState();renderCurrencyPage();
+  document.getElementById('ex-from-amt').value='';
+  document.getElementById('ex-to-amt').value='';
+  document.getElementById('ex-note').value='';
+  const btn=document.getElementById('exchange-btn');
+  btn.disabled=true;btn.textContent='同步中…';setSyncStatus('syncing');
+  try{
+    await fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({type:'exchange',trip:currentTrip,date,fromCurr,fromAmount:fromAmt,toCurr,toAmount:toAmt,note})});
+    setSyncStatus('ok');showToast('✓ '+fromAmt.toLocaleString()+' '+fromCurr+' → '+toAmt.toLocaleString()+' '+toCurr);
+    // 靜默更新換匯快取，下次進換匯頁不用等
+    fetchBalancesFromSheet().then(()=>renderCurrencyPage());
+  }catch(e){setSyncStatus('error');showToast('換匯已記錄，但同步失敗');}
+  finally{btn.disabled=false;btn.textContent='記錄換匯 ✓';}
+}
+
+// ── 消費送出 ──
+async function submitEntry(){
+  const curr=document.getElementById('curr-pill-text').textContent;
+  const amount=parseFloat(document.getElementById('f-amount').value);
+  const catBtn=document.querySelector('.cat-btn.on');
+  if(isNaN(amount)||amount<=0){showToast('請輸入金額');return;}
+  if(!catBtn){showToast('請選擇類別');return;}
+
+  const cat=catBtn.dataset.val;
+  const item=document.getElementById('f-item').value.trim();
+  const date=document.getElementById('f-date').value||new Date().toISOString().split('T')[0];
+  const payMethod=document.getElementById('pill-pay-text').textContent;
+  const timing=document.getElementById('pill-timing-text').textContent;
+  const payerText=document.getElementById('pill-payer-text').textContent;
+  const split=document.getElementById('pill-split-text').textContent;
+
+  const payer=payerText.replace(' 支付','');
+  let twd=0;
+  if(curr==='TWD') twd=amount;
+  else twd=Math.round(amount*(parseFloat(document.getElementById('f-rate').value)||0));
+  if(!twd&&curr!=='TWD'){showToast('請確認匯率');return;}
+  const rate=curr==='TWD'?'1':(document.getElementById('f-rate').value||'1');
+
+  // 扣當地幣現金
+  if(payMethod==='現金'){
+    if(curr==='TWD'){
+      // 台幣現金消費 → 扣母幣台幣
+      parentCurrencies['TWD']=Math.max(0,(parentCurrencies['TWD']||0)-amount);
+    } else if(curr==='USD'&&parentCurrencies['USD']!==undefined&&currencies.findIndex(x=>x.code==='USD')<0){
+      // USD 作為母幣（非當地幣）現金消費 → 扣母幣美金
+      parentCurrencies['USD']=Math.max(0,(parentCurrencies['USD']||0)-amount);
+    } else {
+      // 外幣現金消費 → 扣當地幣餘額
+      const c=currencies.find(x=>x.code===curr);
+      if(c){c.remaining=Math.max(0,c.remaining-amount);const el=document.getElementById('remain-val-'+curr);if(el)el.textContent=c.remaining.toLocaleString();}
+    }
+  }
+
+  // 統計
+  const isBefore=timing==='出發前';
+  if(split==='共用'){totals.ab+=twd;if(isBefore)totals.abBefore+=twd;else totals.abDuring+=twd;}
+  else if(split==='三口'){totals.a+=twd;if(isBefore)totals.aBefore+=twd;else totals.aDuring+=twd;}
+  else{totals.b+=twd;if(isBefore)totals.bBefore+=twd;else totals.bDuring+=twd;}
+  if(payer===nameA)payerTotals.a+=twd;else if(payer===nameB)payerTotals.b+=twd;
+  entryCount++;
+  updateTotalsUI();
+  document.getElementById('info-count').textContent=entryCount+' 筆';
+
+  // 記住上次選擇
+  lastPay=payMethod;lastTiming=timing;lastPayer=payerText;lastSplit=split;
+  saveState();
+
+  // 清空金額和項目
+  document.getElementById('f-amount').value='';
+  document.getElementById('f-item').value='';
+  document.getElementById('twd-preview')&&(document.getElementById('twd-preview').textContent='$0');
+
+  // 按鈕變綠
+  const btn=document.getElementById('submit-btn');
+  btn.disabled=true;btn.textContent='✓ 已送出！';btn.classList.add('success');
+  setSyncStatus('syncing');
+  document.getElementById('submit-error').classList.remove('show');
+
+  const payload={type:'expense',trip:currentTrip,date,category:cat,item,currency:curr,amount,rate,twd,payMethod,payer,split,timing,note:''};
+
+  try{
+    await fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    setSyncStatus('ok');
+    window._lastFailedPayload=null;
+    // 現金消費後靜默更新換匯快取，下次進換匯頁不用等
+    if(payMethod==='現金') fetchBalancesFromSheet();
+  }catch(e){
+    setSyncStatus('error');
+    window._lastFailedPayload=payload;
+    document.getElementById('submit-error').classList.add('show');
+  }
+  setTimeout(()=>{
+    btn.disabled=false;btn.textContent='送出記帳 ✓';btn.classList.remove('success');
+    document.getElementById('f-amount').focus();
+  },1500);
+}
+
+// ── 統計 UI ──
+function updateTotalsUI(){
+  document.getElementById('total-a').textContent='$'+totals.a.toLocaleString();
+  document.getElementById('total-b').textContent='$'+totals.b.toLocaleString();
+  document.getElementById('total-ab').textContent='$'+totals.ab.toLocaleString();
+  document.getElementById('ab-before').textContent='$'+totals.abBefore.toLocaleString();
+  document.getElementById('ab-during').textContent='$'+totals.abDuring.toLocaleString();
+  document.getElementById('payer-total-a').textContent='$'+payerTotals.a.toLocaleString();
+  document.getElementById('payer-total-b').textContent='$'+payerTotals.b.toLocaleString();
+  const sc=document.getElementById('summary-count');
+  if(sc)sc.textContent=entryCount+' 筆';
+}
+
+// ── 同步 ──
+async function fetchConfigFromSheet(){
+  try{
+    const res=await fetch(SCRIPT_URL+'?action=getConfig');
+    const data=await res.json();
+    if(data.nameA)nameA=data.nameA;
+    if(data.nameB)nameB=data.nameB;
+    if(data.trip)currentTrip=data.trip;
+  }catch(e){}
+}
+// ── 換匯歷史同步（已由 fetchBalancesFromSheet 取代，保留供相容）──
+async function fetchExchangeHistoryFromSheet(){ return fetchBalancesFromSheet(); }
+
+async function fetchTotalsFromSheet(){
+  try{
+    setSyncStatus('syncing');
+    const url=SCRIPT_URL+'?action=getTotals&trip='+encodeURIComponent(currentTrip)+'&nameA='+encodeURIComponent(nameA)+'&nameB='+encodeURIComponent(nameB);
+    const res=await fetch(url);
+    const data=await res.json();
+    if(data.totals){
+      totals=data.totals;
+      ['abBefore','abDuring','aBefore','aDuring','bBefore','bDuring'].forEach(k=>{totals[k]=totals[k]||0;});
+    }
+    if(data.payerTotals)payerTotals=data.payerTotals;
+    if(data.entryCount!==undefined)entryCount=data.entryCount;
+    saveState();updateTotalsUI();
+    document.getElementById('info-count').textContent=entryCount+' 筆';
+    const sc=document.getElementById('summary-count');if(sc)sc.textContent=entryCount+' 筆';
+    setSyncStatus('ok');
+  }catch(e){setSyncStatus('error');}
+}
+
+function copyInviteLink(){
+  const base=window.location.href.split('?')[0];
+  const link=base+'?trip='+encodeURIComponent(currentTrip);
+  navigator.clipboard.writeText(link).then(()=>{
+    const btn=document.getElementById('invite-btn');
+    btn.textContent='✓ 已複製！';
+    setTimeout(()=>btn.textContent='📋 複製邀請連結',2000);
+  }).catch(()=>{
+    prompt('請手動複製這個連結：',link);
+  });
+}
+
+async function loadTripFromConfig(data){
+  nameA=data.nameA||'A';
+  nameB=data.nameB||'B';
+  currentTrip=data.trip||'';
+  try{
+    const res=await fetch(SCRIPT_URL+'?action=getCurrencies&trip='+encodeURIComponent(currentTrip));
+    const d=await res.json();
+    if(d.currencies&&d.currencies.length){
+      currencies=d.currencies.map(c=>({...c,remaining:c.init||0}));
+    }
+  }catch(e){}
+  parentCurrencies={TWD:0,USD:0};
+  totals={a:0,b:0,ab:0,abBefore:0,abDuring:0,aBefore:0,aDuring:0,bBefore:0,bDuring:0};
+  payerTotals={a:0,b:0};entryCount=0;exchangeHistory=[];
+  if(!currencies.length) currencies=[{code:'JPY',flag:'🇯🇵',name:'日圓',init:0,remaining:0}];
+  applySetup(false);
+  fetchTotalsFromSheet();
+  showToast('✓ 已加入「'+currentTrip+'」');
+}
+
+async function checkUrlParams(){
+  const params=new URLSearchParams(window.location.search);
+  const tripParam=params.get('trip');
+  if(tripParam&&!setupDone){
+    showToast('正在載入旅行設定…');
+    try{
+      const res=await fetch(SCRIPT_URL+'?action=getConfig');
+      const data=await res.json();
+      if(data.trip===tripParam&&data.nameA&&data.nameB){
+        await loadTripFromConfig(data);
+      } else {
+        showToast('找不到此旅行，請聯絡旅伴確認連結');
+      }
+    }catch(e){
+      showToast('載入失敗，請檢查網路');
+    }
+  }
+}
+
+async function retryLastSubmit(){
+  if(!window._lastFailedPayload){showToast('沒有待重試的資料');return;}
+  const btn=document.getElementById('submit-btn');
+  setSyncStatus('syncing');
+  try{
+    await fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify(window._lastFailedPayload)});
+    setSyncStatus('ok');
+    document.getElementById('submit-error').classList.remove('show');
+    window._lastFailedPayload=null;
+    showToast('✓ 同步成功');
+  }catch(e){setSyncStatus('error');showToast('仍然失敗，請檢查網路');}
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ── 初始化 ──
+window.addEventListener('DOMContentLoaded',async()=>{
+  initAllCurrGrids();
+  if(loadState()&&setupDone){
+    await fetchConfigFromSheet();
+    applySetup(false);
+    fetchTotalsFromSheet();
+  } else {
+    await checkUrlParams();
+  }
+});
+</script>
+</body>
+</html>
